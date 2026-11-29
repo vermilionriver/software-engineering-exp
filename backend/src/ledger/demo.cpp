@@ -109,17 +109,17 @@ int run_demo(const std::string &path) {
     auto clock = std::make_shared<ManualClock>(now);
     App app(path, clock);
 
-    app.register_user("zhujiang", "ZhuJiang1", "朱江");
-    app.register_user("linxiao", "LinXiao01", "林晓");
-    app.register_user("zhouning", "ZhouNing1", "周宁");
-    Session owner = app.login("zhujiang", "ZhuJiang1");
-    Session reviewer = app.login("linxiao", "LinXiao01");
-    Session member = app.login("zhouning", "ZhouNing1");
+    app.register_user("user_alpha", "UserAlpha1", "成员甲");
+    app.register_user("user_beta", "UserBeta01", "成员乙");
+    app.register_user("user_gamma", "UserGamma1", "成员丙");
+    Session owner = app.login("user_alpha", "UserAlpha1");
+    Session reviewer = app.login("user_beta", "UserBeta01");
+    Session member = app.login("user_gamma", "UserGamma1");
 
     Result created = app.create_ledger(owner.token, "三号寝室", "demo-create");
     long long ledger_id = std::stoll(created.object_id);
-    Result to_reviewer = app.invite(owner.token, ledger_id, "linxiao", "reviewer", "demo-invite-lin");
-    Result to_member = app.invite(owner.token, ledger_id, "zhouning", "member", "demo-invite-zhou");
+    Result to_reviewer = app.invite(owner.token, ledger_id, "user_beta", "reviewer", "demo-invite-lin");
+    Result to_member = app.invite(owner.token, ledger_id, "user_gamma", "member", "demo-invite-zhou");
     app.accept_invite(reviewer.token, std::stoll(to_reviewer.object_id), "demo-accept-lin");
     app.accept_invite(member.token, std::stoll(to_member.object_id), "demo-accept-zhou");
 
@@ -128,8 +128,8 @@ int run_demo(const std::string &path) {
     long long travel = category_id(categories, "交通");
     long long wage = category_id(categories, "工资");
     auto members = app.list_members(owner.token, ledger_id);
-    long long zhujiang = user_id_of(members, "朱江");
-    long long zhouning = user_id_of(members, "周宁");
+    long long alpha = user_id_of(members, "成员甲");
+    long long gamma = user_id_of(members, "成员丙");
 
     std::time_t month_raw = std::chrono::system_clock::to_time_t(now);
     std::tm month_parts{};
@@ -155,14 +155,14 @@ int run_demo(const std::string &path) {
         return row;
     };
 
-    add_approved(owner, reviewer, zhujiang, dining, "30.00", format_time(stamp(settlement_start, 15, 12, 0, now)), "expense", "demo-sep");
+    add_approved(owner, reviewer, alpha, dining, "30.00", format_time(stamp(settlement_start, 15, 12, 0, now)), "expense", "demo-sep");
     Result settled = app.settle(owner.token, ledger_id, settlement_first, settlement_last, "demo-settle");
     Settlement sheet = app.get_settlement(owner.token, std::stoll(settled.object_id));
 
-    add_approved(member, reviewer, zhouning, dining, "120.00", format_time(stamp(month_start, 5, 18, 0, now)), "expense", "demo-dining-zhou");
-    add_approved(owner, reviewer, zhujiang, dining, "100.00", format_time(stamp(month_start, 18, 12, 30, now)), "expense", "demo-dining-owner");
-    add_approved(reviewer, owner, user_id_of(members, "林晓"), travel, "47.50", format_time(stamp(month_start, 20, 9, 0, now)), "expense", "demo-travel-lin");
-    add_approved(member, reviewer, zhouning, wage, "200.00", format_time(stamp(month_start, 2, 9, 0, now)), "income", "demo-wage-zhou");
+    add_approved(member, reviewer, gamma, dining, "120.00", format_time(stamp(month_start, 5, 18, 0, now)), "expense", "demo-dining-zhou");
+    add_approved(owner, reviewer, alpha, dining, "100.00", format_time(stamp(month_start, 18, 12, 30, now)), "expense", "demo-dining-owner");
+    add_approved(reviewer, owner, user_id_of(members, "成员乙"), travel, "47.50", format_time(stamp(month_start, 20, 9, 0, now)), "expense", "demo-travel-lin");
+    add_approved(member, reviewer, gamma, wage, "200.00", format_time(stamp(month_start, 2, 9, 0, now)), "income", "demo-wage-zhou");
 
     app.set_budget(owner.token, ledger_id, current_month, "600.00", "demo-budget-total", 0);
     app.set_budget(owner.token, ledger_id, current_month, "200.00", "demo-budget-dining", dining);
@@ -174,13 +174,13 @@ int run_demo(const std::string &path) {
     pending.category_id = dining;
     pending.amount = "15.00";
     pending.occurred_at = format_time(stamp(month_start, 2, 19, 30, now));
-    pending.member_user_id = zhouning;
+    pending.member_user_id = gamma;
     pending.note = "待审核，不进统计";
     pending.shared = true;
     app.add_entry(member.token, ledger_id, "demo-pending", pending);
 
     std::string late_day = format_time(stamp(settlement_start, 20, 8, 0, now));
-    add_approved(member, owner, zhouning, dining, "10.00", late_day, "expense", "demo-late");
+    add_approved(member, owner, gamma, dining, "10.00", late_day, "expense", "demo-late");
     Settlement again = app.get_settlement(owner.token, sheet.id);
     std::string overlap;
     try {
@@ -190,14 +190,14 @@ int run_demo(const std::string &path) {
         overlap = error.message;
     }
 
-    app.register_user("linhe", "LinHe0001", "林可");
-    Session linhe_session = app.login("linhe", "LinHe0001");
-    Result lab = app.create_ledger(linhe_session.token, "实验室聚餐", "demo-lab");
-    app.invite(linhe_session.token, std::stoll(lab.object_id), "zhujiang", "member", "demo-lab-invite");
+    app.register_user("user_delta", "UserDelta1", "成员丁");
+    Session delta_session = app.login("user_delta", "UserDelta1");
+    Result lab = app.create_ledger(delta_session.token, "实验室聚餐", "demo-lab");
+    app.invite(delta_session.token, std::stoll(lab.object_id), "user_alpha", "member", "demo-lab-invite");
 
     Result photo = app.create_ledger(reviewer.token, "摄影社活动经费", "demo-photo");
     long long photo_id = std::stoll(photo.object_id);
-    Result photo_invite = app.invite(reviewer.token, photo_id, "zhujiang", "reviewer", "demo-photo-invite");
+    Result photo_invite = app.invite(reviewer.token, photo_id, "user_alpha", "reviewer", "demo-photo-invite");
     app.accept_invite(owner.token, std::stoll(photo_invite.object_id), "demo-photo-accept");
     auto photo_categories = app.list_categories(owner.token, photo_id);
     EntryDraft photo_draft;
@@ -205,7 +205,7 @@ int run_demo(const std::string &path) {
     photo_draft.category_id = category_id(photo_categories, "餐饮");
     photo_draft.amount = "1280.00";
     photo_draft.occurred_at = format_time(stamp(month_start, 12, 19, 0, now));
-    photo_draft.member_user_id = user_id_of(members, "林晓");
+    photo_draft.member_user_id = user_id_of(members, "成员乙");
     photo_draft.note = "社团聚餐";
     photo_draft.shared = true;
     Result photo_row = app.add_entry(reviewer.token, photo_id, "demo-photo-entry", photo_draft);
@@ -213,7 +213,7 @@ int run_demo(const std::string &path) {
 
     Result trip = app.create_ledger(member.token, "2026 春游结账", "demo-trip");
     long long trip_id = std::stoll(trip.object_id);
-    Result trip_invite = app.invite(member.token, trip_id, "zhujiang", "member", "demo-trip-invite");
+    Result trip_invite = app.invite(member.token, trip_id, "user_alpha", "member", "demo-trip-invite");
     app.accept_invite(owner.token, std::stoll(trip_invite.object_id), "demo-trip-accept");
     auto trip_categories = app.list_categories(owner.token, trip_id);
     EntryDraft trip_draft;
@@ -221,22 +221,22 @@ int run_demo(const std::string &path) {
     trip_draft.category_id = category_id(trip_categories, "交通");
     trip_draft.amount = "860.00";
     trip_draft.occurred_at = format_time(stamp(month_start, 8, 10, 0, now));
-    trip_draft.member_user_id = zhouning;
+    trip_draft.member_user_id = gamma;
     trip_draft.note = "春游包车";
     trip_draft.shared = true;
     Result trip_row = app.add_entry(member.token, trip_id, "demo-trip-entry", trip_draft);
     app.approve_entry(member.token, std::stoll(trip_row.object_id), "demo-trip-approve");
     app.archive_ledger(member.token, trip_id, "demo-trip-archive");
 
-    std::string password_hash = app.password_hash_for("zhujiang");
+    std::string password_hash = app.password_hash_for("user_alpha");
 
     std::cout << "多人共享记账\n";
     std::cout << "数据库: " << path << "\n";
     std::cout << "示例账本: "
-                 "三号寝室。朱江是拥有者，林晓是审核成员，周宁是普通成员。\n\n";
+                 "三号寝室。成员甲是拥有者，成员乙是审核成员，成员丙是普通成员。\n\n";
     std::cout << "口令没有按明文保存。\n";
-    std::cout << "朱江的口令哈希: " << password_hash << "\n";
-    std::cout << "哈希与 ZhuJiang1 不相同。\n\n";
+    std::cout << "成员甲的口令哈希: " << password_hash << "\n";
+    std::cout << "哈希与 UserAlpha1 不相同。\n\n";
     print_nets(sheet);
     std::cout << "\n";
 
