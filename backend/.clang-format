@@ -1,0 +1,8 @@
+# 缩进四个空格，访问说明符与类名对齐。不按列宽折行。
+BasedOnStyle: LLVM
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+AccessModifierOffset: -4
+ColumnLimit: 0
+AlignEscapedNewlines: Left
