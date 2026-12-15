@@ -142,6 +142,10 @@ std::string parse_json_string(const std::string &text, std::size_t &index) {
         else if (escaped == 't')
             out.push_back('\t');
         else if (escaped == 'u' && index + 4 <= text.size()) {
+            for (std::size_t k = 0; k < 4; ++k) {
+                if (!std::isxdigit(static_cast<unsigned char>(text[index + k])))
+                    throw DomainError("参数不合法");
+            }
             int code = std::stoi(text.substr(index, 4), nullptr, 16);
             index += 4;
             append_utf8(out, code);
@@ -199,6 +203,10 @@ std::string url_decode(const std::string &text) {
     std::string out;
     for (std::size_t i = 0; i < text.size(); ++i) {
         if (text[i] == '%' && i + 2 < text.size()) {
+            if (!std::isxdigit(static_cast<unsigned char>(text[i + 1])) ||
+                !std::isxdigit(static_cast<unsigned char>(text[i + 2]))) {
+                throw DomainError("参数不合法");
+            }
             int value = std::stoi(text.substr(i + 1, 2), nullptr, 16);
             out.push_back(static_cast<char>(value));
             i += 2;
@@ -671,8 +679,22 @@ HttpRequest read_request(int fd) {
     }
     std::size_t length = 0;
     std::string declared = header_value(request, "Content-Length");
-    if (!declared.empty())
-        length = static_cast<std::size_t>(std::stoll(declared));
+    if (!declared.empty()) {
+        long long parsed = 0;
+        try {
+            std::size_t pos = 0;
+            parsed = std::stoll(declared, &pos);
+            if (pos != declared.size())
+                throw DomainError("请求体长度不合法");
+        } catch (const DomainError &) {
+            throw;
+        } catch (const std::exception &) {
+            throw DomainError("请求体长度不合法");
+        }
+        if (parsed < 0 || parsed > 2000000)
+            throw DomainError("请求体长度不合法");
+        length = static_cast<std::size_t>(parsed);
+    }
     request.body = raw.substr(head_end + 4);
     while (request.body.size() < length) {
         ssize_t count = ::recv(fd, buffer, sizeof(buffer), 0);

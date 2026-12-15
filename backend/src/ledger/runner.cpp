@@ -8,12 +8,14 @@ Result App::run_mutation(long long user_id, const std::string &request_id, long 
         detail::append_log(conn.get(), *impl_->clock, user_id, ledger_id, action, object_type, "", false, "缺少请求号");
         throw DomainError("缺少请求号", "", ledger_id);
     }
+    detail::Tx tx(conn.get());
     {
         detail::Stmt existing(conn.get(), "SELECT success, message, object_id FROM idempotency_keys "
                                           "WHERE user_id = ? AND request_id = ?");
         existing.bind(1, user_id);
         existing.bind(2, request_id);
         if (existing.step()) {
+            tx.rollback();
             if (existing.i64("success") == 0) {
                 DomainError error(existing.text("message"), existing.text("object_id"), ledger_id);
                 error.replayed = true;
@@ -28,7 +30,6 @@ Result App::run_mutation(long long user_id, const std::string &request_id, long 
         }
     }
 
-    detail::Tx tx(conn.get());
     try {
         Result result = fn(conn.get());
         long long logged = result.ledger_id >= 0 ? result.ledger_id : ledger_id;

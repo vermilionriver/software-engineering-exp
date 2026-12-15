@@ -41,7 +41,7 @@ BudgetLine make_line(sqlite3 *db, long long ledger_id, long long category_id, co
     auto budget = budget_amount(db, ledger_id, category_id, year_month);
     line.has_budget = budget.has_value();
     line.budget_cents = budget.value_or(0);
-    line.overspent = line.has_budget && line.used_cents >= line.budget_cents;
+    line.overspent = line.has_budget && line.used_cents > line.budget_cents;
     return line;
 }
 

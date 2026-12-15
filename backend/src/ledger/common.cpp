@@ -387,7 +387,7 @@ std::pair<std::string, std::string> month_bounds(const std::string &year_month) 
 std::string parse_bound(const std::string &text, bool end) {
     std::string trimmed = trim_copy(text);
     if (trimmed.size() == 10)
-        return trimmed + (end ? " 23:59:59" : " 00:00:00");
+        return parse_date(trimmed) + (end ? " 23:59:59" : " 00:00:00");
     return parse_minute(trimmed).text;
 }
 
@@ -484,6 +484,8 @@ long long parse_amount(const std::string &text, bool allow_zero) {
     } catch (const std::exception &) {
         throw DomainError("金额不合法");
     }
+    if (yuan < 0 || yuan > kMaxCents / 100)
+        throw DomainError("金额不合法");
     long long cents = yuan * 100 + std::stoll(frac);
     if ((!allow_zero && cents <= 0) || cents > kMaxCents)
         throw DomainError("金额不合法");

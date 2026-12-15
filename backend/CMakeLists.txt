@@ -40,5 +40,10 @@ add_executable(ledger-tests tests/test_main.cpp)
 target_link_libraries(ledger-tests PRIVATE ledger)
 target_compile_options(ledger-tests PRIVATE -Wall -Wextra -Wpedantic)
 
+add_executable(ledger-lab4-tests tests/test_lab4.cpp)
+target_link_libraries(ledger-lab4-tests PRIVATE ledger Threads::Threads)
+target_compile_options(ledger-lab4-tests PRIVATE -Wall -Wextra -Wpedantic)
+
 enable_testing()
 add_test(NAME rules COMMAND ledger-tests)
+add_test(NAME lab4_unit_and_integration COMMAND ledger-lab4-tests)

@@ -1,0 +1,43 @@
+# 工作流名称：显示在 GitHub Actions 页面中
+name: Shared Ledger CI
+
+# 触发工作流的事件：当代码推送到 main 分支，或向 main 分支发起 Pull Request 时自动触发
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+# 工作流包含的任务（jobs）
+jobs:
+  build-and-test:
+    # 运行此任务的操作系统环境
+    runs-on: ubuntu-latest
+
+    # 任务包含的执行步骤（steps）
+    steps:
+      # 第一步：检出代码仓库
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 第二步：安装 C++ 编译工具链及 SQLite3 / OpenSSL 开发依赖
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake g++ libsqlite3-dev libssl-dev
+
+      # 第三步：配置并编译后端项目（开启测试目标与覆盖率插桩）
+      - name: Configure and build backend
+        run: |
+          cmake -S backend -B backend/build -DCMAKE_CXX_FLAGS="--coverage -O0 -g"
+          cmake --build backend/build -j$(nproc)
+
+      # 第四步：使用 CTest 自动执行所有单元测试与集成测试
+      - name: Run unit and integration tests
+        run: |
+          ctest --test-dir backend/build --output-on-failure
+
+      # 第五步：输出核心子模块（budget.cpp）的 gcov 覆盖率摘要
+      - name: Report budget module coverage
+        run: |
+          gcov -b backend/build/CMakeFiles/ledger.dir/src/ledger/budget.cpp.gcno | grep -A 4 "src/ledger/budget.cpp"
